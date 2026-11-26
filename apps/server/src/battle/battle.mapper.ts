@@ -6,9 +6,31 @@ import type {
   EnemyView,
 } from '@game/protocol';
 
-import { type Card, type Combatant, type Player, type Enemy, BattleStatus } from '@game/engine';
+import {
+  type Card,
+  type Combatant,
+  type Player,
+  type Enemy,
+  BattleStatus,
+} from '@game/engine';
 
 import type { BattleSession } from './battle-session.js';
+
+import { CombinationType, type PlayPreview } from '@game/engine';
+
+import type { CombinationTypeView, PreviewCardsResponse } from '@game/protocol';
+
+const COMBINATION_TYPE_MAP: Record<CombinationType, CombinationTypeView> = {
+  [CombinationType.HighCard]: 'high-card',
+  [CombinationType.Pair]: 'pair',
+  [CombinationType.TwoPair]: 'two-pair',
+  [CombinationType.ThreeOfAKind]: 'three-of-a-kind',
+  [CombinationType.Straight]: 'straight',
+  [CombinationType.Flush]: 'flush',
+  [CombinationType.FullHouse]: 'full-house',
+  [CombinationType.FourOfAKind]: 'four-of-a-kind',
+  [CombinationType.StraightFlush]: 'straight-flush',
+};
 
 export class BattleMapper {
   static toCardView(card: Card): CardView {
@@ -58,6 +80,21 @@ export class BattleMapper {
       winnerId: battle.winner?.id ?? null,
       player: this.toPlayerView(player),
       enemy: this.toEnemyView(enemy),
+    };
+  }
+
+  static toPreviewView(preview: PlayPreview): PreviewCardsResponse {
+    return {
+      combination: COMBINATION_TYPE_MAP[preview.combination.type],
+
+      scoringCardIds: preview.combination.cards.map((card) => card.id),
+
+      score: {
+        baseScore: preview.score.baseScore,
+        cardScore: preview.score.cardScore,
+        multiplier: preview.score.multiplier,
+        totalScore: preview.score.totalScore,
+      },
     };
   }
 }

@@ -6,6 +6,7 @@ export enum GameErrorCode {
   CardNotFound = 'CARD_NOT_FOUND',
   DuplicateCards = 'DUPLICATE_CARDS',
   CombatantDead = 'COMBATANT_DEAD',
+  NoDiscardsRemaining = "NO_DISCARDS_REMAINING",
 }
 
 export class GameError extends Error {

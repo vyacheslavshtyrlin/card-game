@@ -1,7 +1,11 @@
 packages:
   - "apps/*"
   - "packages/*"
+
 allowBuilds:
   esbuild: false
+  sharp: false
+  unrs-resolver: false
+
 minimumReleaseAgeExclude:
   - "@types/node@26.6.11"

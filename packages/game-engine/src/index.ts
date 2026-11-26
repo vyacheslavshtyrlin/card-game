@@ -75,3 +75,4 @@ export { BasicAttackStrategy } from "./ai/strategies/BasicAttackStrategy.js";
 export { DefensiveStrategy } from "./ai/strategies/DefensiveStrategy.js";
 export { RandomStrategy } from "./ai/strategies/RandomStrategy.js";
 export { GameError, GameErrorCode } from './errors/GameError.js';
+export type { PlayPreview } from "./combat/types.js";

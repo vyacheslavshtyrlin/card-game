@@ -1,5 +1,5 @@
 import type { Combatant } from "./Combatant.js";
-import { BattleStatus } from "./types.js";
+import { BattleStatus, type PlayPreview } from "./types.js";
 import { Player } from "./Player.js";
 import { Enemy } from "./Enemy.js";
 
@@ -54,68 +54,50 @@ export class Battle {
   }
 
   playCards(player: Player, cardIds: readonly string[]): ScoreResult {
-    if (this.status === BattleStatus.Finished) {
-      throw new GameError(
-        GameErrorCode.BattleFinished,
-        "Cannot play cards in a finished battle",
-      );
-    }
-
-    const opponent = this.getOpponent(player);
-
-    if (!player.health.isAlive || !opponent.health.isAlive) {
-      throw new GameError(
-        GameErrorCode.CombatantDead,
-        "Both combatants must be alive",
-      );
-    }
-
-    if (!this.turnManager.isCurrentTurn(player)) {
-      throw new GameError(GameErrorCode.NotYourTurn, "It is not your turn");
-    }
+    const opponent = this.validatePlayerAction(player);
 
     if (!player.turnResources.canPlay) {
       throw new GameError(GameErrorCode.NoPlaysRemaining, "No remaining plays");
     }
 
-    if (cardIds.length === 0 || cardIds.length > 5) {
-      throw new GameError(
-        GameErrorCode.InvalidCardCount,
-        "Invalid number of cards",
-      );
-    }
+    const { score } = this.calculatePlay(player, cardIds);
 
-    // Получаем карты и определяем комбинацию
-    const cards = player.hand.getCardsByIds(cardIds);
-    const combination = this.evaluator.evaluate(cards);
-
-    // Рассчитываем очки с учётом модификаторов
-    const score = this.calculator.calculate(
-      combination,
-      player.modifiers.getModifiers(),
-    );
-
-    // Некорректный результат вычислений — ошибка движка
-    if (!Number.isFinite(score.totalScore) || score.totalScore < 0) {
-      throw new Error("Invalid damage");
-    }
-
-    // Расходуем ресурс розыгрыша
     player.turnResources.consumePlay();
 
-    // Перемещаем сыгранные карты в сброс
     const removedCards = player.hand.removeMany(cardIds);
+
     player.discardPile.addMany(removedCards);
 
-    // Наносим урон противнику
     this.attack(player, opponent, score.totalScore);
 
-    // Добираем карты, если сражение продолжается
     if (this.status === BattleStatus.InProgress) {
       player.drawCards(player.hand.availableSpace);
     }
 
     return score;
+  }
+
+  discardCards(player: Player, cardIds: readonly string[]): void {
+    this.validatePlayerAction(player);
+
+    if (!player.turnResources.canDiscard) {
+      throw new GameError(
+        GameErrorCode.NoDiscardsRemaining,
+        "No remaining discards",
+      );
+    }
+
+    this.validateCardCount(cardIds);
+
+    player.hand.getCardsByIds(cardIds);
+
+    player.turnResources.consumeDiscard();
+
+    const removedCards = player.hand.removeMany(cardIds);
+
+    player.discardPile.addMany(removedCards);
+
+    player.drawCards(player.hand.availableSpace);
   }
 
   // Управление ходами
@@ -256,6 +238,67 @@ export class Battle {
     if (this.status === BattleStatus.InProgress) {
       this.endTurn(participant);
     }
+  }
+
+  previewCards(player: Player, cardIds: readonly string[]): PlayPreview {
+    this.validatePlayerAction(player);
+
+    return this.calculatePlay(player, cardIds);
+  }
+
+  private validatePlayerAction(player: Player): Combatant {
+    if (this.status === BattleStatus.Finished) {
+      throw new GameError(GameErrorCode.BattleFinished, "Battle is finished");
+    }
+
+    const opponent = this.getOpponent(player);
+
+    if (!player.health.isAlive || !opponent.health.isAlive) {
+      throw new GameError(
+        GameErrorCode.CombatantDead,
+        "Both combatants must be alive",
+      );
+    }
+
+    if (!this.turnManager.isCurrentTurn(player)) {
+      throw new GameError(GameErrorCode.NotYourTurn, "It is not your turn");
+    }
+
+    return opponent;
+  }
+
+  private validateCardCount(cardIds: readonly string[]): void {
+    if (cardIds.length === 0 || cardIds.length > 5) {
+      throw new GameError(
+        GameErrorCode.InvalidCardCount,
+        "Invalid number of cards",
+      );
+    }
+  }
+
+  private calculatePlay(
+    player: Player,
+    cardIds: readonly string[],
+  ): PlayPreview {
+    this.validateCardCount(cardIds);
+
+    const cards = player.hand.getCardsByIds(cardIds);
+
+    const combination = this.evaluator.evaluate(cards);
+
+    const score = this.calculator.calculate(
+      combination,
+      player.modifiers.getModifiers(),
+    );
+
+    if (!Number.isFinite(score.totalScore) || score.totalScore < 0) {
+      throw new Error("Invalid damage");
+    }
+
+    return {
+      combination,
+      score,
+    };
   }
 
   private createEnemyContext(enemy: Enemy): EnemyContext {

@@ -14,6 +14,14 @@ import {
   type BattleView,
   type PlayCardsRequest,
   type PlayCardsResponse,
+  discardCardsSchema,
+  type DiscardCardsRequest,
+} from '@game/protocol';
+
+import {
+  previewCardsSchema,
+  type PreviewCardsRequest,
+  type PreviewCardsResponse,
 } from '@game/protocol';
 
 import { BattleService } from './battle.service.js';
@@ -69,5 +77,31 @@ export class BattleController {
     const session = this.battleService.findById(id);
 
     return BattleMapper.toBattleView(session);
+  }
+
+  @Post(':id/discard')
+  @HttpCode(HttpStatus.OK)
+  discardCards(
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(discardCardsSchema))
+    body: DiscardCardsRequest,
+  ): BattleView {
+    this.battleService.discardCards(id, body.cardIds);
+
+    const session = this.battleService.findById(id);
+
+    return BattleMapper.toBattleView(session);
+  }
+
+  @Post(':id/preview')
+  @HttpCode(HttpStatus.OK)
+  previewCards(
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(previewCardsSchema))
+    body: PreviewCardsRequest,
+  ): PreviewCardsResponse {
+    const preview = this.battleService.previewCards(id, body.cardIds);
+
+    return BattleMapper.toPreviewView(preview);
   }
 }

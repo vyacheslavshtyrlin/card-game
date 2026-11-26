@@ -8,10 +8,18 @@ export type {
   BattleView,
 } from "./battle.js";
 
-export type {
-  PlayCardsRequest,
-  PlayCardsResponse,
-  ScoreView,
+export {
+  playCardsSchema,
+  discardCardsSchema,
+  type PlayCardsRequest,
+  type PlayCardsResponse,
+  type DiscardCardsRequest,
+  type ScoreView,
 } from "./actions.js";
 
-export { playCardsSchema } from './actions.js';
+export {
+  previewCardsSchema,
+  type PreviewCardsRequest,
+  type PreviewCardsResponse,
+  type CombinationTypeView,
+} from "./actions.js";

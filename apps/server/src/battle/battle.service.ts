@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 
 import { BattleFactory } from './battle.factory.js';
 import type { BattleSession } from './battle-session.js';
-import { BattleStatus, type ScoreResult } from '@game/engine';
+import { BattleStatus, PlayPreview, type ScoreResult } from '@game/engine';
 
 @Injectable()
 export class BattleService {
@@ -49,5 +49,17 @@ export class BattleService {
     if (battle.status === BattleStatus.InProgress) {
       battle.executeEnemyTurn();
     }
+  }
+
+  discardCards(id: string, cardIds: readonly string[]): void {
+    const { battle, player } = this.findById(id);
+
+    battle.discardCards(player, cardIds);
+  }
+
+  previewCards(id: string, cardIds: readonly string[]): PlayPreview {
+    const { battle, player } = this.findById(id);
+
+    return battle.previewCards(player, cardIds);
   }
 }

@@ -17,6 +17,7 @@ const ERROR_STATUS_MAP: Record<GameErrorCode, number> = {
   [GameErrorCode.CardNotFound]: HttpStatus.CONFLICT,
   [GameErrorCode.DuplicateCards]: HttpStatus.BAD_REQUEST,
   [GameErrorCode.CombatantDead]: HttpStatus.CONFLICT,
+  [GameErrorCode.NoDiscardsRemaining]: HttpStatus.CONFLICT,
 };
 
 @Catch(GameError)
